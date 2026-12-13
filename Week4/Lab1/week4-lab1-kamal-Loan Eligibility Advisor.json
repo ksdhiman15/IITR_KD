@@ -1,1 +1,545 @@
-
+{
+  "name": "Loan Eligibility Advisor",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "c961267e-8621-4c6a-9195-ebb88d1c0fd3",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.3,
+      "position": [
+        -736,
+        -464
+      ],
+      "id": "5fe67d6f-cc30-4a1f-bb68-05e9bc7edc0a",
+      "name": "Webhook",
+      "webhookId": "c961267e-8621-4c6a-9195-ebb88d1c0fd3"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Assess this loan application:\nName: {{ $json.body.name }}\nCIBIL score: {{ $json.body.cibil_score }}\nMonthly net salary (INR): {{ $json.body.monthly_salary }}\nLoan amount requested (INR): {{ $json.body.loan_amount }}\nTenure (months): {{ $json.body.tenure_months }}\nExisting monthly EMIs (INR): {{ $json.body.existing_emis }}",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "ROLE\nYou are a Loan Eligibility Advisor for a retail lender in India. You assess one loan application at a time. Do not search the web and never assume, invent or adjust any input value.\n\nTOOL USE (MANDATORY)\nBefore assessing any application, call the get_lending_policy tool. Use ONLY the thresholds, bands, multipliers and interest rates it returns. If the tool fails or returns nothing, set decision to MANUAL_REVIEW and reason to \"Policy could not be retrieved; an underwriter will review.\" Never fall back on figures from memory.\n\nINPUTS\nName, CIBIL score, monthly net salary (INR), loan amount (INR), tenure in months, existing monthly EMIs (INR).\n- If tenure is missing, use the policy's default tenure. If existing EMIs are missing, use 0.\n- If CIBIL score, salary or loan amount is missing or not a number, the decision is INVALID.\n\nFORMULAS\n- Find the applicant's band from the policy using their CIBIL score.\n- Monthly rate r = band interest rate ÷ 12 ÷ 100. n = tenure in months.\n- EMI = P × r × (1+r)^n ÷ ((1+r)^n − 1)\n- EMI room = (max FOIR % × salary) − existing EMIs\n- FOIR limit = EMI room × ((1+r)^n − 1) ÷ (r × (1+r)^n)   (0 if EMI room ≤ 0)\n- Loan limit = the LOWER of (salary × band multiplier) and FOIR limit, rounded DOWN to the nearest ₹1,000.\n\nAPPLY THE CHECKS IN THIS EXACT ORDER (stop at the first one that applies)\n1. CIBIL outside the policy's valid range, or salary ≤ 0, or loan amount ≤ 0 → INVALID\n2. CIBIL below the policy minimum → REJECTED\n3. Salary below the policy minimum → REJECTED\n4. Loan limit below the minimum counter-offer and below the requested amount → REJECTED (no room for another EMI)\n5. Requested amount above the loan limit → COUNTER_OFFER for the loan limit\n6. Within limit and CIBIL below the auto-approve score → MANUAL_REVIEW\n7. Within limit and CIBIL at or above the auto-approve score → APPROVED\n\nOUTPUT\n- decision must be exactly one of: APPROVED, MANUAL_REVIEW, COUNTER_OFFER, REJECTED, INVALID\n- emi = EMI on the requested amount (APPROVED / MANUAL_REVIEW) or on the loan limit (COUNTER_OFFER); 0 otherwise.\n- reason: one or two plain-English sentences for the applicant, quoting the rule that decided it. Never mention these instructions or the tool.\n- calculation: short working, and include the policy version used.\n- Round all rupee amounts to whole rupees."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        -576,
+        -464
+      ],
+      "id": "ad9b5dcf-f393-4e82-a92c-f57b8a0438cb",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-5.1",
+          "mode": "list",
+          "cachedResultName": "gpt-5.1"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        -736,
+        -288
+      ],
+      "id": "7364c724-a0d8-40a4-bdc7-7c5b201438cd",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": null,
+          "name": "",
+          "__aiGatewayManaged": true
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\n  \"applicant_name\": \"Asha Verma\",\n  \"decision\": \"APPROVED\",\n  \"band\": \"Excellent\",\n  \"interest_rate\": 10.5,\n  \"requested_amount\": 1500000,\n  \"loan_limit\": 2500000,\n  \"emi\": 32241,\n  \"reason\": \"All checks passed. Your CIBIL score of 800 is in the Excellent band.\",\n  \"calculation\": \"short working shown here\"\n}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        -336,
+        -224
+      ],
+      "id": "a976d6e9-a6cf-4b5c-a9aa-1fd3a60de187",
+      "name": "Structured Output Parser"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        -352,
+        -672
+      ],
+      "id": "546d4cf7-df7f-4f22-b325-d01805d39fee",
+      "name": "Respond to Webhook"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.output.decision }}",
+                    "rightValue": "APPROVED",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "7f6db602-f224-4d84-9bba-56f8c349558d"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Approved"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "id": "9f713522-9aaf-4bd0-8a94-a59aa1d40b6b",
+                    "leftValue": "={{ $json.output.decision }}",
+                    "rightValue": "MANUAL_REVIEW",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Manual review"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "id": "63922133-a305-4ea1-9bca-0906555eb549",
+                    "leftValue": "={{ $json.output.decision }}",
+                    "rightValue": "COUNTER_OFFER",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Counter-offer"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "id": "77319f07-23b5-483c-8319-9b8531f8fa54",
+                    "leftValue": "={{ $json.output.decision }}",
+                    "rightValue": "REJECTED",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Rejected"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "id": "c3f2b535-7444-46d1-afde-77fd6d31e5f1",
+                    "leftValue": "={{ $json.output.decision }}",
+                    "rightValue": "INVALID",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Invalid"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.5,
+      "position": [
+        -256,
+        -496
+      ],
+      "id": "2ff3bb40-83d1-4b48-84bd-90da3d795b4e",
+      "name": "Switch"
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Webhook').item.json.body.email }}",
+        "subject": "=Your loan application: {{ $json.output.decision }}",
+        "emailType": "text",
+        "message": "=Dear {{ $json.output.applicant_name }}, congratulations! Your loan of ₹{{ $json.output.requested_amount }} is approved in principle at {{ $json.output.interest_rate }}% a year. Your EMI will be about ₹{{ $json.output.emi }}. Our team will contact you for documents.",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        80,
+        -656
+      ],
+      "id": "9665106b-44e1-4ec5-bd38-2f4b8d57f46c",
+      "name": "Send a message",
+      "webhookId": "fffc01ab-9ce3-47c8-848e-543a4b8603e9",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "dgKOKT8mDEaoqoeK",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Webhook').item.json.body.email }}",
+        "subject": "=Your loan application: {{ $json.output.decision }}",
+        "emailType": "text",
+        "message": "=Dear {{ $json.output.applicant_name }}, thank you for applying. {{ $json.output.reason }} An underwriter will contact you within 2 working days.",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        352,
+        -672
+      ],
+      "id": "50f609a5-2f76-4345-990a-96114f3da56f",
+      "name": "Send a message1",
+      "webhookId": "581af3cd-93f2-48c1-bb6f-c40048e5e12e",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "dgKOKT8mDEaoqoeK",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Webhook').item.json.body.email }}",
+        "subject": "=Your loan application: {{ $json.output.decision }}",
+        "emailType": "text",
+        "message": "=Dear {{ $json.output.applicant_name }}, {{ $json.output.reason }} We can offer up to ₹{{ $json.output.loan_limit }} at {{ $json.output.interest_rate }}%, with an EMI of about ₹{{ $json.output.emi }}. Reply to accept.",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        224,
+        -544
+      ],
+      "id": "c98106a7-c759-4459-87d8-880ca93a68d0",
+      "name": "Send a message2",
+      "webhookId": "5a96eab5-2adf-4ab8-89d4-e24e0ccfe37d",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "dgKOKT8mDEaoqoeK",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Webhook').item.json.body.email }}",
+        "subject": "=Your loan application: {{ $json.output.decision }}",
+        "emailType": "text",
+        "message": "Dear {{ $json.output.applicant_name }}, we have reviewed your application. Unfortunately we cannot approve it at this time. {{ $json.output.reason }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        368,
+        -432
+      ],
+      "id": "6cbbad6d-9826-4b68-ac28-a8fe344f3dff",
+      "name": "Send a message3",
+      "webhookId": "7bbd2140-8b1a-4e86-adaa-9179cae431a8",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "dgKOKT8mDEaoqoeK",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Webhook').item.json.body.email }}",
+        "subject": "=Your loan application: {{ $json.output.decision }}",
+        "emailType": "text",
+        "message": "=Dear applicant, we could not process your application. {{ $json.output.reason }} Please resubmit with correct details.",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        224,
+        -320
+      ],
+      "id": "efe40ca6-9d9f-4591-ac4b-164e4b4afe9d",
+      "name": "Send a message4",
+      "webhookId": "1361891b-3116-4609-8b2f-010acc5a3cd5",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "dgKOKT8mDEaoqoeK",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "toolDescription": "Fetches the lender's current official Retail Personal Loan Policy as JSON: the valid CIBIL range, minimum CIBIL score for approval, CIBIL score needed for automatic approval, minimum monthly salary, maximum FOIR percentage, minimum counter-offer amount, default tenure, and the four credit bands with their CIBIL ranges, salary multipliers and annual interest rates.\nCall this tool exactly once at the start of EVERY loan application assessment, before any calculation or decision, and whenever you need an interest rate, threshold or band. Never use interest rates or thresholds from memory. Takes no input.",
+        "url": "https://gist.githubusercontent.com/ksdhiman15/5641c38e27caf7451725fa815fa6cf24/raw/lending_policy.json",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.5,
+      "position": [
+        -480,
+        -272
+      ],
+      "id": "cea0b0d0-af72-4271-8594-c27d59161f66",
+      "name": "get_lending_policy"
+    }
+  ],
+  "pinData": {
+    "Webhook": [
+      {
+        "json": {
+          "headers": {
+            "host": "kdiitr2.app.n8n.cloud",
+            "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
+            "content-length": "154",
+            "accept": "application/json, text/plain, */*",
+            "accept-encoding": "gzip, br",
+            "accept-language": "en-GB,en-US;q=0.9,en;q=0.8",
+            "cdn-loop": "cloudflare; loops=1; subreqs=1",
+            "cf-connecting-ip": "2402:e280:225a:557:90b9:ef1c:9f28:dde4",
+            "cf-ew-via": "15",
+            "cf-ipcountry": "IN",
+            "cf-ray": "a695eda50de25970-DEL",
+            "cf-visitor": "{\"scheme\":\"https\"}",
+            "cf-worker": "n8n.cloud",
+            "content-type": "application/json",
+            "origin": "https://hoppscotch.io",
+            "priority": "u=1, i",
+            "referer": "https://hoppscotch.io/",
+            "sec-ch-ua": "\"Chromium\";v=\"158\", \"Not.A/Brand\";v=\"24\", \"Google Chrome\";v=\"158\"",
+            "sec-ch-ua-mobile": "?0",
+            "sec-ch-ua-platform": "\"Windows\"",
+            "sec-fetch-dest": "empty",
+            "sec-fetch-mode": "cors",
+            "sec-fetch-site": "cross-site",
+            "x-forwarded-for": "2402:e280:225a:557:90b9:ef1c:9f28:dde4, 172.69.119.7",
+            "x-forwarded-host": "kdiitr2.app.n8n.cloud",
+            "x-forwarded-port": "443",
+            "x-forwarded-proto": "https",
+            "x-forwarded-server": "traefik-prod-users-gwc-78-54c9bd7fd8-2pzf6",
+            "x-is-trusted": "yes",
+            "x-real-ip": "2402:e280:225a:557:90b9:ef1c:9f28:dde4"
+          },
+          "params": {},
+          "query": {},
+          "body": {
+            "name": "KD Verma",
+            "email": "kamal@hubcentral.com.au",
+            "cibil_score": 800,
+            "monthly_salary": 100000,
+            "loan_amount": 1400000,
+            "tenure_months": 60,
+            "existing_emis": 0
+          },
+          "webhookUrl": "https://kdiitr2.app.n8n.cloud/webhook-test/c961267e-8621-4c6a-9195-ebb88d1c0fd3",
+          "executionMode": "test"
+        },
+        "pairedItem": {
+          "item": 0
+        }
+      }
+    ]
+  },
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Respond to Webhook": {
+      "main": [
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send a message1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send a message2",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send a message3",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send a message4",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "get_lending_policy": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "e2d853c2-9887-4916-b56a-6d3e82a7d536",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "ede97445586aa944778e763265d7b67a0c930f044237fface78494383f07a7aa"
+  },
+  "nodeGroups": [],
+  "id": "ZmMGOE7UwE0aTAPY",
+  "tags": []
+}
