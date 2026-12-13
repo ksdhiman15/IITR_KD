@@ -1,1 +1,12 @@
 
+Fetches the lender's current official Retail Personal Loan Policy as JSON: the valid CIBIL range, minimum CIBIL score for approval, CIBIL score needed for automatic approval, minimum monthly salary, maximum FOIR percentage, minimum counter-offer amount, default tenure, and the four credit bands with their CIBIL ranges, salary multipliers and annual interest rates.
+Call this tool exactly once at the start of EVERY loan application assessment, before any calculation or decision, and whenever you need an interest rate, threshold or band. Never use interest rates or thresholds from memory. Takes no input.
+
+What the tool fetches
+Fetches the lender's current official Retail Personal Loan Policy as JSON: the valid CIBIL range, minimum CIBIL score for approval, CIBIL score needed for automatic approval, minimum monthly salary, maximum FOIR percentage, minimum counter-offer amount, default tenure, and the four credit bands with their CIBIL ranges, salary multipliers and annual interest rates.
+
+When to call this tool
+Call this tool exactly once at the start of EVERY loan application assessment, before any calculation or decision, 
+
+What it returns
+interest rate, threshold or band. Never use interest rates or thresholds from memory. Takes no input.
