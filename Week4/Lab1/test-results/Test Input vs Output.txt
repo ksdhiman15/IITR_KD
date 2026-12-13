@@ -1,0 +1,149 @@
+Test-01 Approved
+Input
+{
+
+"name": "Asha",
+"email": "kamal@hubcentral.com.au",
+"cibil_score": 800,
+"monthly_salary": 100000,
+"loan_amount": 1500000,
+"tenure_months": 60,
+  "existing_emis": 0
+
+}
+
+{
+  "output": {
+    "applicant_name": "Asha",
+    "decision": "APPROVED",
+    "band": "Excellent",
+    "interest_rate": 10.5,
+    "requested_amount": 1500000,
+    "loan_limit": 2500000,
+    "emi": 32212,
+    "reason": "Your loan is approved because the requested amount is within your eligible limit and your CIBIL score is at or above the auto-approval threshold, as per policy rules. You also meet the minimum salary and CIBIL criteria."
+  }
+}
+
+
+
+Test-02 Counter Offer
+Input
+{
+
+"name": "Ravi",
+"email": "kamal@hubcentral.com.au",
+"cibil_score": 700,
+"monthly_salary": 60000,
+"loan_amount": 1500000,
+"tenure_months": 60,
+  "existing_emis": 10000
+
+}
+
+{
+  "output": {
+    "applicant_name": "Ravi",
+    "decision": "COUNTER_OFFER",
+    "band": "Good",
+    "interest_rate": 12,
+    "requested_amount": 1500000,
+    "loan_limit": 1043000,
+    "emi": 23242,
+    "reason": "Based on your CIBIL score of 700 you fall in the Good band, but your eligible loan amount is ₹10,43,000, which is lower than your request of ₹15,00,000 due to income and FOIR limits. We can therefore offer a counter-offer for ₹10,43,000 as per our policy rules."
+  }
+}
+
+
+Test-03 Manual Review
+Input
+
+{
+
+"name": "Meena",
+"email": "kamal@hubcentral.com.au",
+"cibil_score": 670,
+"monthly_salary": 50000,
+"loan_amount": 400000,
+"tenure_months": 36,
+  "existing_emis": 0
+
+}
+
+
+{
+  "output": {
+    "applicant_name": "Meena",
+    "decision": "MANUAL_REVIEW",
+    "band": "Fair",
+    "interest_rate": 14,
+    "requested_amount": 400000,
+    "loan_limit": 600000,
+    "emi": 13671,
+    "reason": "Your requested loan of ₹400,000 is within your calculated eligibility, but your CIBIL score of 670 is below the automatic approval threshold of 700, so the application will be sent for manual review as per policy."
+  }
+}
+
+
+
+Test-04 Rejected(low cibil)
+Input
+
+{
+
+"name": "Karan",
+"email": "kamal@hubcentral.com.au",
+"cibil_score": 620,
+"monthly_salary": 120000,
+"loan_amount": 300000,
+"tenure_months": 36,
+  "existing_emis": 0
+
+}
+
+
+{
+  "output": {
+    "applicant_name": "Karan",
+    "decision": "REJECTED",
+    "band": "Poor",
+    "interest_rate": 16,
+    "requested_amount": 300000,
+    "loan_limit": 0,
+    "emi": 0,
+    "reason": "Your CIBIL score of 620 is below the policy minimum CIBIL score of 650, so we cannot offer this personal loan as per the current policy."
+    
+  }
+}
+
+
+
+Test-05 Invalid
+Input
+{
+
+"name": "Teja",
+"email": "kamal@hubcentral.com.au",
+"cibil_score": 950,
+"monthly_salary": 50000,
+"loan_amount": 100000,
+"tenure_months": 24,
+  "existing_emis": 0
+
+}
+
+{
+  "output": {
+    "applicant_name": "Teja",
+    "decision": "INVALID",
+    "band": "N/A",
+    "interest_rate": 0,
+    "requested_amount": 100000,
+    "loan_limit": 0,
+    "emi": 0,
+    "reason": "Your CIBIL score of 950 is outside the valid range (300–900) defined in our lending policy, so this application cannot be automatically assessed.""
+  }
+}
+
+
+
